@@ -295,3 +295,11 @@ R: Execute `.\install.ps1 -Uninstall` e delete a pasta.
 **🌐 barbosasystem.tech**
 
 *Serviço Windows para impressão automática de etiquetas ZPL*
+## Instalador com wizard (LabelAgent Setup)
+
+A partir da v1.3.0, cada release traz `LabelAgent-Setup-windows.zip`. Extraia a pasta e abra `LabelAgent Setup.exe`. Não precisa ter Java instalado.
+
+- O wizard pede permissão de administrador e verifica se o agent já está instalado, e em qual versão (pelo `/health`).
+- Sem agent instalado: **Instalar**. Com versão antiga: **Atualizar** (remove a antiga antes) ou **Desinstalar**. Com a versão atual: **Reinstalar** ou **Desinstalar**.
+- Código em `installer/src`. Para testar a interface fora do Windows, use `-Dlabelagent.simulate=none|old|current|fail`.
+- Link fixo da última versão: `https://github.com/BarbosaSantosDev/label-agent/releases/latest/download/LabelAgent-Setup-windows.zip`

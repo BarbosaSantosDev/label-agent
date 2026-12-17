@@ -12,6 +12,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -45,6 +47,8 @@ jobs:
           # PowerShell 5.1 só lê UTF-8 (acentos/emojis) corretamente com BOM
           printf '\xEF\xBB\xBF' | cat - pacote/install.ps1 > pacote/tmp.ps1 && mv pacote/tmp.ps1 pacote/install.ps1
           cd pacote && zip -r "../LabelAgent-windows-${{ steps.ver.outputs.version }}.zip" .
+          # Nome fixo para o link releases/latest/download/ do LabelFlow
+          cp "../LabelAgent-windows-${{ steps.ver.outputs.version }}.zip" ../LabelAgent-windows.zip
 
       - name: Upload do artefato
         uses: actions/upload-artifact@v4
@@ -56,5 +60,65 @@ jobs:
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
-          files: LabelAgent-windows-${{ steps.ver.outputs.version }}.zip
+          files: |
+            LabelAgent-windows-${{ steps.ver.outputs.version }}.zip
+            LabelAgent-windows.zip
           generate_release_notes: true
+
+  # Wizard JavaFX (installer/) com o label-agent.exe embutido e um Java próprio (jpackage).
+  installer:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: "21"
+          java-package: jdk+fx
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: LabelAgent-windows-${{ needs.build.outputs.version }}
+          path: pacote
+
+      - name: Build do wizard
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # jpackage só aceita versão numérica
+          $appVersion = if ($env:VERSION -match '^\d+\.\d+\.\d+$') { $env:VERSION } else { '0.0.0' }
+
+          New-Item -ItemType Directory -Force build/classes/agent, build/input | Out-Null
+          Copy-Item pacote/label-agent.exe build/classes/agent/
+          [IO.File]::WriteAllText("$PWD/build/classes/agent/version.txt", $env:VERSION)
+
+          $sources = Get-ChildItem installer/src -Recurse -Filter *.java | ForEach-Object FullName
+          javac --release 21 -encoding UTF-8 -d build/classes $sources
+          jar --create --file build/input/setup.jar -C build/classes .
+
+          jpackage --type app-image --name "LabelAgent Setup" --dest build/dist `
+            --input build/input --main-jar setup.jar --main-class labelagent.setup.Main `
+            --add-modules javafx.controls,java.net.http `
+            --app-version $appVersion --vendor "LabelFlow" `
+            --java-options "-Dfile.encoding=UTF-8"
+
+          Compress-Archive -Path "build/dist/LabelAgent Setup" -DestinationPath "LabelAgent-Setup-windows-$env:VERSION.zip"
+          Copy-Item "LabelAgent-Setup-windows-$env:VERSION.zip" LabelAgent-Setup-windows.zip
+
+      - name: Upload do artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: LabelAgent-Setup-windows-${{ needs.build.outputs.version }}
+          path: LabelAgent-Setup-windows-${{ needs.build.outputs.version }}.zip
+
+      - name: Publicar no release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            LabelAgent-Setup-windows-${{ needs.build.outputs.version }}.zip
+            LabelAgent-Setup-windows.zip
