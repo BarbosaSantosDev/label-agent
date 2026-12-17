@@ -30,7 +30,7 @@ import javafx.stage.Stage;
 /** Wizard: verifica o LabelAgent instalado e instala, atualiza ou desinstala. */
 public final class SetupApp extends Application {
 
-    static final String SITE_URL = "https://bonaalimentos.com.br";
+    static final String SITE_URL = "https://label.bonaalimentos.com.br";
 
     /** Definido pelo Main quando não conseguiu reabrir como administrador. */
     static volatile boolean needsAdmin = false;

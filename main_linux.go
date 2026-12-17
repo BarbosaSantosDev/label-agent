@@ -61,7 +61,7 @@ func main() {
 	}
 
 	log.Printf("🖨️  LabelAgent rodando no Linux em %s", listenAddr)
-	log.Printf("🌐 Aceitando conexões de: https://bonaalimentos.com.br")
+	log.Printf("🌐 Aceitando conexões de: https://label.bonaalimentos.com.br")
 	log.Printf("📁 Configurações em: %s", a.cfgDir)
 
 	// mantém o processo vivo
@@ -150,6 +150,7 @@ func (a *app) withCORS(next http.HandlerFunc) http.HandlerFunc {
 			"https://www.barbosasystem.tech",
 			"https://bonaalimentos.com.br",
 			"https://www.bonaalimentos.com.br",
+			"https://label.bonaalimentos.com.br",
 			"https://label.barbosasystem.tech",
 			"http://localhost:8080",
 			"http://localhost:3000",
