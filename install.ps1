@@ -231,7 +231,7 @@ function Show-PostInstall {
     Write-Host "✅ Firewall configurado" -ForegroundColor Green
     Write-Host ""
     Write-Host "🌐 PRÓXIMOS PASSOS:" -ForegroundColor Cyan
-    Write-Host "1. Acesse: https://label.barbosasystem.tech"
+    Write-Host "1. Acesse: https://bonaalimentos.com.br"
     Write-Host "2. Faça login no sistema"
     Write-Host "3. Configure sua impressora"
     Write-Host "4. Teste criando etiquetas"

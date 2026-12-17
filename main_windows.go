@@ -96,7 +96,7 @@ func runConsole() {
 	}
 
 	log.Printf("🖨️  LabelAgent rodando no Windows (Console Mode) em %s", listenAddr)
-	log.Printf("🌐 Aceitando conexões de: https://label.barbosasystem.tech")
+	log.Printf("🌐 Aceitando conexões de: https://bonaalimentos.com.br")
 	log.Printf("📁 Configurações em: %s", a.cfgDir)
 	log.Printf("⚠️  Para uso em produção, instale como serviço do Windows")
 	log.Printf("💡 Execute: sc create LabelAgent binPath=\"%s\"", os.Args[0])
@@ -124,7 +124,7 @@ func (s *winService) Execute(args []string, r <-chan svc.ChangeRequest, status c
 
 	if s.elog != nil {
 		s.elog.Info(1, fmt.Sprintf("🖨️ LabelAgent iniciado como serviço Windows em %s", listenAddr))
-		s.elog.Info(1, "🌐 Aceitando conexões de: https://label.barbosasystem.tech")
+		s.elog.Info(1, "🌐 Aceitando conexões de: https://bonaalimentos.com.br")
 		s.elog.Info(1, "🔄 Serviço configurado para inicialização automática")
 	}
 
@@ -234,6 +234,8 @@ func (a *app) withCORS(next http.HandlerFunc) http.HandlerFunc {
 		allowedOrigins := []string{
 			"https://barbosasystem.tech",
 			"https://www.barbosasystem.tech",
+			"https://bonaalimentos.com.br",
+			"https://www.bonaalimentos.com.br",
 			"https://label.barbosasystem.tech",
 			"http://localhost:8080",
 			"http://localhost:3000",

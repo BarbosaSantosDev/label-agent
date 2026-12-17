@@ -56,7 +56,7 @@ if %errorLevel% == 0 (
     echo O LabelAgent agora esta rodando como servico do Windows
     echo e iniciara automaticamente quando ligar o computador.
     echo.
-    echo Acesse: https://label.barbosasystem.tech
+    echo Acesse: https://bonaalimentos.com.br
     echo.
 ) else (
     echo.
