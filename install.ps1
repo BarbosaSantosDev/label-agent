@@ -145,7 +145,7 @@ function Install-ServiceAgent {
         # Configurar firewall
         Write-Info "Configurando firewall..."
         try {
-            New-NetFirewallRule -DisplayName "LabelAgent-7777" -Direction Inbound -Port 7777 -Protocol TCP -Action Allow -ErrorAction SilentlyContinue | Out-Null
+            New-NetFirewallRule -DisplayName "LabelAgent-7777" -Direction Inbound -LocalPort 7777 -Protocol TCP -Action Allow -ErrorAction SilentlyContinue | Out-Null
             Write-Success "Regra de firewall criada"
         } catch {
             Write-Warning "Não foi possível configurar firewall automaticamente"

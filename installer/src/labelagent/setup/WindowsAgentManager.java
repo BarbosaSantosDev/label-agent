@@ -78,12 +78,17 @@ final class WindowsAgentManager implements AgentManager {
                 """);
 
             log.accept("Liberando a porta 7777 no firewall...");
-            powershell("""
-                if (-not (Get-NetFirewallRule -DisplayName 'LabelAgent-7777' -ErrorAction SilentlyContinue)) {
-                    New-NetFirewallRule -DisplayName 'LabelAgent-7777' -Direction Inbound -Port 7777 `
-                        -Protocol TCP -Action Allow -ErrorAction SilentlyContinue | Out-Null
-                }
-                """);
+            try {
+                powershell("""
+                    if (-not (Get-NetFirewallRule -DisplayName 'LabelAgent-7777' -ErrorAction SilentlyContinue)) {
+                        New-NetFirewallRule -DisplayName 'LabelAgent-7777' -Direction Inbound -LocalPort 7777 `
+                            -Protocol TCP -Action Allow | Out-Null
+                    }
+                    """);
+            } catch (IOException e) {
+                // O site fala com o agent por localhost; sem a regra a impressão continua funcionando.
+                log.accept("Aviso: não foi possível criar a regra de firewall (" + e.getMessage() + "). Seguindo.");
+            }
 
             log.accept("Iniciando o serviço...");
             powershell("Start-Service -Name 'LabelAgent'");
