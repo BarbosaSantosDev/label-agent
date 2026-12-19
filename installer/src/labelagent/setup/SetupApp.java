@@ -212,7 +212,11 @@ public final class SetupApp extends Application {
             Label msg = new Label(error.getMessage());
             msg.getStyleClass().add("error");
             msg.setWrapText(true);
-            page("Não deu certo", "A operação parou no meio. Detalhes:", new VBox(12, msg, log));
+            Label logPath = new Label("Log completo para o suporte: "
+                    + java.nio.file.Path.of(System.getProperty("java.io.tmpdir"), "LabelAgentSetup.log"));
+            logPath.getStyleClass().add("muted");
+            logPath.setWrapText(true);
+            page("Não deu certo", "A operação parou no meio. Detalhes:", new VBox(12, msg, log, logPath));
             Button retry = primary("Tentar de novo");
             retry.setOnAction(e -> detect());
             setButtons(closeButton(), retry);
