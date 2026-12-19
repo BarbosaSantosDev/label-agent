@@ -41,8 +41,9 @@ final class WindowsAgentManager implements AgentManager {
             log("detect: Get-Service falhou: " + e.getMessage());
             svc = "none";
         }
-        boolean service = svc.contains("installed:");
-        boolean running = svc.contains("installed:Running");
+        String svcLine = lastLine(svc);
+        boolean service = svcLine.startsWith("installed:");
+        boolean running = svcLine.equals("installed:Running");
         String version = healthVersion();
         log("detect: service=" + svc + " health=" + version);
         String source = service ? "service" : version != null ? "port" : "none";
@@ -125,8 +126,8 @@ final class WindowsAgentManager implements AgentManager {
 
     /** Para e apaga o serviço, se existir, e espera o Windows liberar o nome. */
     private void removeService(Consumer<String> log) throws Exception {
-        String exists = powershell(
-                "if (Get-Service -Name 'LabelAgent' -ErrorAction SilentlyContinue) { 'yes' } else { 'no' }").trim();
+        String exists = lastLine(powershell(
+                "if (Get-Service -Name 'LabelAgent' -ErrorAction SilentlyContinue) { 'yes' } else { 'no' }"));
         if (exists.equals("yes")) {
             log.accept("Parando a versão instalada...");
             powershell("""
@@ -184,6 +185,9 @@ final class WindowsAgentManager implements AgentManager {
             if (res.statusCode() != 200) {
                 return null;
             }
+            if (!res.body().contains("\"LabelAgent\"")) {
+                return null; // outro programa usando a porta 7777, não é o agent
+            }
             Matcher m = VERSION.matcher(res.body());
             return m.find() ? m.group(1) : "?";
         } catch (IOException e) {
@@ -211,34 +215,50 @@ final class WindowsAgentManager implements AgentManager {
     /** Roda um script PowerShell (via -EncodedCommand, sem problemas de aspas) e devolve a saída. */
     static String powershell(String script) throws IOException, InterruptedException {
         String full = "$ErrorActionPreference = 'Stop'\n"
+                // Sem isso o PowerShell manda registros de progresso ("Preparing modules...") em CLIXML
+                + "$ProgressPreference = 'SilentlyContinue'\n"
                 + "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n"
-                // Com -EncodedCommand o PowerShell manda erros em CLIXML; devolvemos só a mensagem.
+                // Erro de verdade vira exceção (catch -> exit 1). Sem o "exit 0" o PowerShell devolve 1
+                // sempre que o último comando falhou, mesmo com -ErrorAction SilentlyContinue.
                 + "try {\n" + script + "\n} catch {\n"
-                + "  [Console]::Out.WriteLine($_.Exception.Message)\n  exit 1\n}\n";
+                + "  [Console]::Out.WriteLine('ERRO: ' + $_.Exception.Message)\n  exit 1\n}\nexit 0\n";
         String encoded = Base64.getEncoder().encodeToString(full.getBytes(StandardCharsets.UTF_16LE));
         Process p = new ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive",
                 "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded)
-                .redirectErrorStream(true)
                 .start();
         p.getOutputStream().close();
+        // stderr separado (lido em paralelo para não travar o processo); só vai para o log
+        java.util.concurrent.CompletableFuture<String> err = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+            try {
+                return new String(p.getErrorStream().readAllBytes(), StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                return "";
+            }
+        });
         String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         int code = p.waitFor();
-        log("ps exit=" + code + "\n--- script ---\n" + script.strip() + "\n--- saída ---\n" + out.strip());
+        log("ps exit=" + code + "\n--- script ---\n" + script.strip() + "\n--- saída ---\n" + out.strip()
+                + "\n--- stderr ---\n" + err.join().strip());
         if (code != 0) {
             throw new IOException(cleanError(out));
         }
         return out;
     }
 
-    /** Erros do PowerShell vêm com várias linhas de contexto; a primeira é a que importa. */
+    /** O catch do script escreve "ERRO: mensagem"; é essa linha que interessa. */
     private static String cleanError(String out) {
         for (String line : out.split("\\R")) {
-            String l = line.trim();
-            if (!l.isEmpty() && !l.startsWith("#< CLIXML") && !l.startsWith("<Objs")) {
-                return l;
+            if (line.startsWith("ERRO: ")) {
+                return line.substring(6).trim();
             }
         }
-        return "Falha ao executar comando do Windows.";
+        String trimmed = out.strip();
+        return trimmed.isEmpty() ? "Falha ao executar comando do Windows." : trimmed;
+    }
+
+    private static String lastLine(String out) {
+        String[] lines = out.strip().split("\\R");
+        return lines[lines.length - 1].trim();
     }
 
     static String psQuote(String s) {
