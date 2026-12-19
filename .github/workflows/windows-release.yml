@@ -132,6 +132,28 @@ jobs:
           $d = Invoke-Wizard detect
           if ($d -notmatch 'installed=false') { throw "Após desinstalar: $d" }
 
+      # Caso real dos clientes: v1.1.0 instalada pelo install.ps1 antigo -> wizard atualiza
+      - name: Teste de atualização a partir da v1.1.0
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          gh release download v1.1.0 -R $env:GITHUB_REPOSITORY -p 'LabelAgent-windows-1.1.0.zip' -D old
+          Expand-Archive old/LabelAgent-windows-1.1.0.zip -DestinationPath old/pkg
+          powershell -ExecutionPolicy Bypass -File old/pkg/install.ps1 | Out-Null
+          $d = java -cp build/input/setup.jar labelagent.setup.Main --cli detect | Out-String
+          Write-Host $d
+          if ($d -notmatch 'version=1\.1\.0' -or $d -notmatch 'source=service') { throw "v1.1.0 não detectada: $d" }
+          java -cp build/input/setup.jar labelagent.setup.Main --cli install
+          if ($LASTEXITCODE -ne 0) { throw 'atualização falhou' }
+          $d = java -cp build/input/setup.jar labelagent.setup.Main --cli detect | Out-String
+          Write-Host $d
+          if ($d -match 'version=1\.1\.0') { throw "continua na 1.1.0: $d" }
+          $path = (Get-CimInstance Win32_Service -Filter "Name='LabelAgent'").PathName
+          Write-Host "Serviço aponta para: $path"
+          java -cp build/input/setup.jar labelagent.setup.Main --cli uninstall
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - name: Log do wizard
         if: always()
         shell: pwsh
