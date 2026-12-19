@@ -109,6 +109,34 @@ jobs:
           Compress-Archive -Path "build/dist/LabelAgent Setup" -DestinationPath "LabelAgent-Setup-windows-$env:VERSION.zip"
           Copy-Item "LabelAgent-Setup-windows-$env:VERSION.zip" LabelAgent-Setup-windows.zip
 
+      # Teste real no Windows (o runner já é administrador): máquina limpa -> instala -> atualiza -> desinstala
+      - name: Teste do wizard (sem tela)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Cli($a) {
+            Write-Host "===== $a ====="
+            $out = & java -cp build/input/setup.jar labelagent.setup.Main --cli $a 2>&1 | Out-String
+            Write-Host $out
+            if ($LASTEXITCODE -ne 0) { throw "--cli $a falhou" }
+            return $out
+          }
+          $d = Cli detect
+          if ($d -notmatch 'installed=false') { throw "Máquina limpa detectada como instalada: $d" }
+          Cli install | Out-Null
+          $d = Cli detect
+          if ($d -notmatch 'installed=true' -or $d -notmatch 'source=service') { throw "Após instalar: $d" }
+          Cli install | Out-Null   # segunda vez = caminho de atualização
+          Cli uninstall | Out-Null
+          Start-Sleep 2
+          $d = Cli detect
+          if ($d -notmatch 'installed=false') { throw "Após desinstalar: $d" }
+
+      - name: Log do wizard
+        if: always()
+        shell: pwsh
+        run: Get-Content (Join-Path $env:TEMP 'LabelAgentSetup.log') -ErrorAction SilentlyContinue
+
       - name: Upload do artefato
         uses: actions/upload-artifact@v4
         with:

@@ -13,9 +13,9 @@ final class SimulatedAgentManager implements AgentManager {
     SimulatedAgentManager(String mode) {
         this.mode = mode;
         this.status = switch (mode) {
-            case "old" -> new Status(true, true, "1.1.0");
-            case "current" -> new Status(true, true, bundledVersion());
-            default -> new Status(false, false, null);
+            case "old" -> new Status(true, true, "1.1.0", "service");
+            case "current" -> new Status(true, true, bundledVersion(), "service");
+            default -> new Status(false, false, null, "none");
         };
     }
 
@@ -38,14 +38,14 @@ final class SimulatedAgentManager implements AgentManager {
         }
         step(log, "Iniciando o serviço...");
         step(log, "Agent respondendo na versão " + bundledVersion());
-        status = new Status(true, true, bundledVersion());
+        status = new Status(true, true, bundledVersion(), "service");
     }
 
     @Override
     public void uninstall(Consumer<String> log) throws Exception {
         step(log, "Parando o serviço...");
         step(log, "Removendo o serviço e os arquivos...");
-        status = new Status(false, false, null);
+        status = new Status(false, false, null, "none");
     }
 
     @Override

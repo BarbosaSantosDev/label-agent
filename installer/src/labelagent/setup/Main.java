@@ -9,6 +9,9 @@ import javafx.application.Application;
 public final class Main {
 
     public static void main(String[] args) {
+        if (args.length > 0 && args[0].equals("--cli")) {
+            System.exit(Cli.run(args));
+        }
         boolean windows = System.getProperty("os.name", "").toLowerCase().contains("win");
         boolean simulated = System.getProperty("labelagent.simulate") != null;
         if (windows && !simulated && !WindowsAgentManager.isAdmin()) {

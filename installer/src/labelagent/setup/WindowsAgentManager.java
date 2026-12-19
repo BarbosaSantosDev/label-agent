@@ -38,16 +38,15 @@ final class WindowsAgentManager implements AgentManager {
                 if ($s) { 'installed:' + $s.Status } else { 'none' }
                 """).trim();
         } catch (Exception e) {
+            log("detect: Get-Service falhou: " + e.getMessage());
             svc = "none";
         }
-        boolean installed = svc.startsWith("installed:");
-        boolean running = svc.equalsIgnoreCase("installed:Running");
+        boolean service = svc.contains("installed:");
+        boolean running = svc.contains("installed:Running");
         String version = healthVersion();
-        if (version != null) {
-            // Respondeu na porta: pode ser um agent rodando fora do serviço (run.sh, versão antiga).
-            running = true;
-        }
-        return new Status(installed || version != null, running, version);
+        log("detect: service=" + svc + " health=" + version);
+        String source = service ? "service" : version != null ? "port" : "none";
+        return new Status(service || version != null, running || version != null, version, source);
     }
 
     @Override
@@ -181,6 +180,7 @@ final class WindowsAgentManager implements AgentManager {
         try {
             HttpRequest req = HttpRequest.newBuilder(URI.create(HEALTH_URL)).timeout(Duration.ofSeconds(2)).GET().build();
             HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+            log("health: HTTP " + res.statusCode() + " " + res.body().strip());
             if (res.statusCode() != 200) {
                 return null;
             }
@@ -191,6 +191,20 @@ final class WindowsAgentManager implements AgentManager {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return null;
+        }
+    }
+
+    private static final java.nio.file.Path LOG_FILE =
+            java.nio.file.Path.of(System.getProperty("java.io.tmpdir"), "LabelAgentSetup.log");
+
+    /** Log de diagnóstico em %TEMP%\\LabelAgentSetup.log (o usuário pode mandar para o suporte). */
+    static synchronized void log(String msg) {
+        try {
+            Files.writeString(LOG_FILE, java.time.LocalDateTime.now() + "  " + msg + System.lineSeparator(),
+                    StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE,
+                    java.nio.file.StandardOpenOption.APPEND);
+        } catch (IOException ignored) {
+            // log é só ajuda; não pode derrubar a instalação
         }
     }
 
@@ -208,7 +222,9 @@ final class WindowsAgentManager implements AgentManager {
                 .start();
         p.getOutputStream().close();
         String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        if (p.waitFor() != 0) {
+        int code = p.waitFor();
+        log("ps exit=" + code + "\n--- script ---\n" + script.strip() + "\n--- saída ---\n" + out.strip());
+        if (code != 0) {
             throw new IOException(cleanError(out));
         }
         return out;

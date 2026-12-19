@@ -107,7 +107,7 @@ public final class SetupApp extends Application {
             }
         };
         task.setOnSucceeded(e -> showChoice(task.getValue()));
-        task.setOnFailed(e -> showChoice(new AgentManager.Status(false, false, null)));
+        task.setOnFailed(e -> showChoice(new AgentManager.Status(false, false, null, "none")));
         start(task);
     }
 

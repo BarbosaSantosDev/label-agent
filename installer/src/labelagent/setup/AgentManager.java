@@ -5,8 +5,11 @@ import java.util.function.Consumer;
 /** Detecta, instala e remove o LabelAgent. Implementação real só no Windows. */
 public interface AgentManager {
 
-    /** Estado atual do agent na máquina. installedVersion é null quando não dá para saber. */
-    record Status(boolean installed, boolean running, String installedVersion) {}
+    /**
+     * Estado atual do agent na máquina. installedVersion é null quando não dá para saber.
+     * source diz por onde foi encontrado: "service", "port" (só algo respondendo na 7777) ou "none".
+     */
+    record Status(boolean installed, boolean running, String installedVersion, String source) {}
 
     Status detect();
 
