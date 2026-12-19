@@ -114,22 +114,22 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          function Cli($a) {
+          function Invoke-Wizard($a) {
             Write-Host "===== $a ====="
             $out = & java -cp build/input/setup.jar labelagent.setup.Main --cli $a 2>&1 | Out-String
             Write-Host $out
             if ($LASTEXITCODE -ne 0) { throw "--cli $a falhou" }
             return $out
           }
-          $d = Cli detect
+          $d = Invoke-Wizard detect
           if ($d -notmatch 'installed=false') { throw "Máquina limpa detectada como instalada: $d" }
-          Cli install | Out-Null
-          $d = Cli detect
+          Invoke-Wizard install | Out-Null
+          $d = Invoke-Wizard detect
           if ($d -notmatch 'installed=true' -or $d -notmatch 'source=service') { throw "Após instalar: $d" }
-          Cli install | Out-Null   # segunda vez = caminho de atualização
-          Cli uninstall | Out-Null
+          Invoke-Wizard install | Out-Null   # segunda vez = caminho de atualização
+          Invoke-Wizard uninstall | Out-Null
           Start-Sleep 2
-          $d = Cli detect
+          $d = Invoke-Wizard detect
           if ($d -notmatch 'installed=false') { throw "Após desinstalar: $d" }
 
       - name: Log do wizard
